@@ -1,9 +1,11 @@
 //! Application de bureau (egui) : barre latérale des éditeurs, pages, fenêtres et préférences.
 
+mod codex_view;
 pub mod common;
 mod editor_view;
 mod pages;
 mod search;
+mod visuals;
 mod widgets;
 
 use egui::{RichText, Ui};
@@ -13,6 +15,8 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use codex_view::{CodexAction, CodexView};
+use visuals::Visuals;
 use common::{muted, primary, Confirm, ConfirmAction, Modals, RefCache, Toasts};
 use editor_view::{EditorRequest, EditorView};
 use pages::{ConnectView, ContentDialog, ContentView, DashboardAction, DashboardView, SqlView};
@@ -35,6 +39,8 @@ pub struct Prefs {
     pub sql_text: String,
     pub sql_db: String,
     pub content_dir: Option<String>,
+    /// Dossier Game du client ArchLord (icônes et modèles 3D du répertoire).
+    pub game_dir: Option<String>,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -45,6 +51,7 @@ enum Screen {
     Editor,
     Sql,
     Content,
+    Codex,
 }
 
 /// Destination d'une navigation.
@@ -52,6 +59,8 @@ enum Target {
     Screen(Screen),
     Search(usize),
     Editor { entity: usize, id: Value, is_new: bool, copy_from: Option<Value> },
+    /// Fiche du répertoire.
+    Fiche(crate::codex::Link),
     Disconnect,
 }
 
@@ -67,6 +76,8 @@ pub struct App {
     editor: Option<EditorView>,
     sql: SqlView,
     content_view: ContentView,
+    codex: CodexView,
+    visuals: Visuals,
     refs: RefCache,
     modals: Modals,
     toasts: Toasts,
@@ -127,7 +138,15 @@ impl App {
             connect.settings = defaults;
             connect.start(&cc.egui_ctx);
         }
+        let game = prefs
+            .game_dir
+            .as_ref()
+            .map(PathBuf::from)
+            .filter(|p| crate::assets::looks_like_game(p))
+            .or_else(|| crate::assets::guess_game_dir(archcore.as_deref()));
         App {
+            codex: CodexView::default(),
+            visuals: Visuals::new(game),
             connect,
             archcore,
             content,
@@ -212,6 +231,11 @@ impl App {
                 self.editor = Some(EditorView::open(&ctx, &db, entity, id, is_new, copy_from));
                 self.screen = Screen::Editor;
             }
+            Target::Fiche(link) => {
+                let ctx = self.ctx.clone();
+                self.codex.open(&ctx, &db, link);
+                self.screen = Screen::Codex;
+            }
             Target::Disconnect => {
                 self.db = None;
                 self.editor = None;
@@ -237,6 +261,9 @@ impl App {
             egui::ScrollArea::vertical().auto_shrink(false).max_height(ui.available_height() - 70.0).show(ui, |ui| {
                 if ui.add(egui::Button::selectable(self.screen == Screen::Dashboard, "Tableau de bord")).clicked() {
                     target = Some(Target::Screen(Screen::Dashboard));
+                }
+                if ui.add(egui::Button::selectable(self.screen == Screen::Codex, "Répertoire du jeu")).clicked() {
+                    target = Some(Target::Screen(Screen::Codex));
                 }
                 let current = match self.screen {
                     Screen::Search => self.search.as_ref().map(|s| s.entity),
@@ -381,7 +408,17 @@ impl eframe::App for App {
                         let mut parts = open.splitn(3, '/');
                         let (route, id) = (parts.next().unwrap_or_default(), parts.next());
                         self.open_tab = parts.next().map(str::to_string);
-                        if let Some(entity) = by_route(route) {
+                        if route == "fiche" || route == "codex" {
+                            // « fiche/item/1 » : fiche du répertoire ; « codex » seul : l'écran du répertoire.
+                            let tab = self.open_tab.take();
+                            target = Some(match (id.and_then(|r| crate::codex::Kind::from_route(r).zip(by_route(r))), tab) {
+                                (Some((kind, entity)), Some(i)) => match ENTITIES[entity].parse_id(&i) {
+                                    Some(id) => Target::Fiche(crate::codex::Link { kind, id }),
+                                    None => Target::Screen(Screen::Codex),
+                                },
+                                _ => Target::Screen(Screen::Codex),
+                            });
+                        } else if let Some(entity) = by_route(route) {
                             target = Some(match id.and_then(|i| ENTITIES[entity].parse_id(i)) {
                                 Some(id) => Target::Editor { entity, id, is_new: false, copy_from: None },
                                 None => Target::Search(entity),
@@ -407,13 +444,34 @@ impl eframe::App for App {
                 }
                 Screen::Editor => {
                     if let Some(view) = &mut self.editor {
-                        if let Some(EditorRequest::Content { title, sql, full }) = view.show(ui, &mut env, &db, &mut self.toasts) {
-                            content_request = Some((title, sql, full));
+                        match view.show(ui, &mut env, &db, &mut self.toasts) {
+                            Some(EditorRequest::Content { title, sql, full }) => content_request = Some((title, sql, full)),
+                            Some(EditorRequest::Fiche(link)) => target = Some(Target::Fiche(link)),
+                            None => {}
                         }
                     }
                 }
                 Screen::Sql => self.sql.show(ui, &db, &mut self.prefs),
                 Screen::Content => self.content_view.show(ui, &mut self.content, &mut self.prefs, &mut self.toasts),
+                Screen::Codex => match self.codex.show(ui, &db, &mut self.visuals) {
+                    Some(CodexAction::Edit { route, id }) => {
+                        if let Some(entity) = by_route(route) {
+                            target = Some(Target::Editor { entity, id, is_new: false, copy_from: None });
+                        }
+                    }
+                    Some(CodexAction::ChooseClient) => {
+                        if let Some(p) = rfd::FileDialog::new().set_title("Dossier Game du client ArchLord").pick_folder() {
+                            if crate::assets::looks_like_game(&p) {
+                                self.prefs.game_dir = Some(p.display().to_string());
+                                self.visuals.set_game(Some(p));
+                                self.toasts.ok("Client ArchLord choisi");
+                            } else {
+                                self.toasts.error("Ce dossier n'est pas le dossier Game d'un client ArchLord (ini, texture, character attendus)");
+                            }
+                        }
+                    }
+                    None => {}
+                },
             }
         });
 

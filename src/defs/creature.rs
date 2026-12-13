@@ -609,6 +609,7 @@ fn monster_ai() -> Entity {
                 "Apparitions",
                 "Apparitions de monstres qui utilisent cette IA.",
                 ListTab {
+                    compute: None,
                     query: |id| {
                         (
                             "SELECT tid, MIN(display_name) AS display_name, COUNT(*) AS points FROM monster_spawn WHERE ai_tid = ? GROUP BY tid ORDER BY tid".into(),

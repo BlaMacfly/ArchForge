@@ -150,8 +150,14 @@ pub fn load(db: &Db, entity: &Entity, id: &Id, is_new: bool, copy_from: Option<&
                 if is_new {
                     TabData::List { rows: Vec::new() }
                 } else {
-                    let (sql, params) = (l.query)(id);
-                    TabData::List { rows: db.select_maps(alias, &sql, &params)? }
+                    let rows = match l.compute {
+                        Some(compute) => compute(db, id)?,
+                        None => {
+                            let (sql, params) = (l.query)(id);
+                            db.select_maps(alias, &sql, &params)?
+                        }
+                    };
+                    TabData::List { rows }
                 }
             }
         });
@@ -380,12 +386,10 @@ pub fn search_sql(entity: &Entity, filters: &[(usize, String)], page: usize, pag
     (sql, params)
 }
 
+/// Connexion de test : `ARCHFORGE_TEST_DB=utilisateur:motdepasse@hôte:port/base_monde`.
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::model::f;
-
-    fn test_db() -> crate::db::Db {
+pub mod tests_support {
+    pub fn test_db() -> crate::db::Db {
         let url = std::env::var("ARCHFORGE_TEST_DB").expect("ARCHFORGE_TEST_DB");
         let (cred, rest) = url.split_once('@').unwrap();
         let (user, password) = cred.split_once(':').unwrap();
@@ -404,13 +408,20 @@ mod tests {
         })
         .unwrap()
     }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::f;
+
 
     /// Écriture réelle, sur une copie de travail seulement :
     /// `ARCHFORGE_TEST_DB=root:motdepasse@127.0.0.1:3306/archforge_dev_world cargo test ecriture -- --ignored`.
     #[test]
     #[ignore]
     fn ecriture_sur_une_base_de_travail() {
-        let db = test_db();
+        let db = super::tests_support::test_db();
         assert!(db.settings.world.starts_with("archforge_dev"), "test d'écriture réservé aux bases archforge_dev_*");
         let entity = &crate::defs::ENTITIES[crate::defs::by_route("creature").unwrap()];
         let id = Value::from(459);
@@ -467,7 +478,7 @@ mod tests {
     #[test]
     #[ignore]
     fn tous_les_editeurs_sur_une_vraie_base() {
-        let db = test_db();
+        let db = super::tests_support::test_db();
         for entity in crate::defs::ENTITIES.iter() {
             let (q, params) = search_sql(entity, &[], 0, 5);
             let found = db.select(entity.db, &q, &params).unwrap_or_else(|e| panic!("{} : recherche : {e:#}\n{q}", entity.route));

@@ -8,6 +8,8 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod archcore;
+mod assets;
+mod codex;
 mod content;
 mod db;
 mod defs;
@@ -29,7 +31,8 @@ Utilisation : archforge [--archcore <dossier>] [--connect] [--open <éditeur>[/<
                          s'il contient config/world.conf, sinon la variable ARCHCORE_DIR
   --connect              se connecter tout de suite avec la configuration de world.conf
   --open <éditeur>[/<id>[/<onglet>]]
-                         ouvrir un éditeur ou une entrée une fois connecté : quest, item/1, creature/459/loot
+                         ouvrir un éditeur ou une entrée une fois connecté : quest, item/1, creature/459/loot ;
+                         codex (répertoire du jeu) ou fiche/<sorte>/<id> : fiche/item/1, fiche/creature/584
   -h, --help             cette aide
 ";
 

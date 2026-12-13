@@ -17,6 +17,8 @@ use crate::task::Slot;
 pub enum EditorRequest {
     /// Ajouter des requêtes à la couche de contenu.
     Content { title: String, sql: String, full: bool },
+    /// Voir l'entrée dans le répertoire du jeu.
+    Fiche(crate::codex::Link),
 }
 
 pub struct EditorView {
@@ -169,6 +171,11 @@ impl EditorView {
                 };
                 if ui.add_enabled(!world_sql.is_empty() && !blocked, egui::Button::new("Tout ajouter au contenu")).clicked() {
                     request = Some(EditorRequest::Content { title: self.title(), sql: world_sql.join("\n\n"), full: false });
+                }
+                if let Some(kind) = crate::codex::Kind::from_route(entity.route).filter(|_| !self.is_new) {
+                    if ui.button("Fiche").on_hover_text("Voir cette entrée dans le répertoire du jeu : où elle sert, qui la vend, la lâche…").clicked() {
+                        request = Some(EditorRequest::Fiche(crate::codex::Link { kind, id: self.id.clone() }));
+                    }
                 }
                 if ui.button("Recharger").clicked() {
                     if self.dirty() {

@@ -257,6 +257,7 @@ fn account() -> Entity {
                     "Personnages",
                     "",
                     ListTab {
+                        compute: None,
                         query: |id| {
                             (
                                 "SELECT id, slot, name, template_id, level, CAST(last_played AS CHAR) AS last_played, IF(deleted_at IS NULL, '', 'supprimé') AS etat \

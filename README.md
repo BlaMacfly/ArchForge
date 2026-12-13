@@ -65,7 +65,7 @@ Alignés sur le schéma d'ArchCore du 10 novembre 2026 (dernière migration du m
 | Sièges | **Châteaux** (`siege_war`) · **Objets de siège** · **Résurrection de siège** |
 | Guildes et banque | **Tailles de guilde** · **Emblèmes de guilde** · **Pages de banque** |
 | Textes, comptes | **Langues** · **Comptes** (niveau MJ, bannissements, personnages) |
-| Outils | **Éditeur SQL** · **Couche de contenu** · **Tableau de bord** |
+| Outils | **Répertoire du jeu** (fiches, icônes, modèles 3D) · **Éditeur SQL** · **Couche de contenu** · **Tableau de bord** |
 
 ![Apparitions d'une créature](docs/captures/creature-apparitions.png)
 
@@ -91,7 +91,7 @@ target/release/archforge --archcore ../ArchCore
 |---|---|
 | `--archcore <dossier>` | dépôt ArchCore : connexion lue dans `config/world.conf`, couche de contenu dans `content/`. Par défaut : le dossier courant s'il contient `config/world.conf`, sinon la variable `ARCHCORE_DIR` |
 | `--connect` | se connecter tout de suite avec la configuration de `world.conf` |
-| `--open <éditeur>[/<id>[/<onglet>]]` | ouvrir un éditeur ou une entrée une fois connecté : `quest`, `item/1`, `creature/459/loot` |
+| `--open <éditeur>[/<id>[/<onglet>]]` | ouvrir un éditeur ou une entrée une fois connecté : `quest`, `item/1`, `creature/459/loot` ; ou le répertoire : `codex`, `fiche/item/1`, `fiche/creature/584` |
 
 Une erreur au démarrage s'affiche dans une boîte de dialogue. La fermeture de la fenêtre demande
 confirmation s'il reste des modifications non enregistrées. Les préférences (connexions récentes, filtres,
@@ -115,6 +115,34 @@ Dans un formulaire, un champ encadré de rouge bloque l'exécution ; une clé JS
 la ligne (une saisie l'ajoute) ; un astérisque signale un onglet modifié. Le bouton `…` d'une référence ouvre
 la recherche de l'entrée visée, `»` l'ouvre dans son éditeur ; `bits` ouvre les cases d'un champ de bits.
 
+### Répertoire du jeu
+
+Une base de consultation façon Wowhead, mais dans ArchForge et sur **ta** base : une seule recherche (nom ou
+identifiant) sur les objets, créatures, PNJ, quêtes, compétences, titres, régions, points de téléportation et
+objets du monde (portails, objets de quête, gachas, raffineries, points de résurrection, objets de siège), puis
+une fiche par entrée qui croise ce que les éditeurs montrent séparément :
+
+| Fiche | Ce qu'elle montre |
+|---|---|
+| Objet | caractéristiques, PNJ qui le vendent (et leur région), groupes de butin et créatures qui le lâchent, quêtes qui le donnent ou le demandent, recettes, récolte, titres |
+| Créature | caractéristiques, apparitions et leur région (avec un plan), butin, quêtes, récolte, PNJ du même modèle |
+| PNJ | fonctions, ce qu'il vend (toutes ses boutiques), quêtes, événements |
+| Quête | objectifs, récompenses, qui la donne et la rend, suite, textes |
+| Compétence | niveaux, maîtrises, objets et titres liés |
+| Titre, région, téléportation, objet du monde | conditions, positions, portails, destinations |
+
+Chaque nom est un lien vers sa fiche (avec précédent / suivant) ; « Modifier dans l'éditeur » ouvre l'éditeur
+de l'entrée, et le bouton « Fiche » d'un éditeur fait l'inverse. Le répertoire ne modifie rien.
+
+**Icônes et modèles 3D** : ArchForge les lit dans le dossier `Game` de ton client ArchLord — par défaut
+`../client/ArchLord/Game` à côté du dépôt ArchCore, sinon « Dossier du client… » dans le répertoire. Icônes
+des objets (`texture\item`, d'après `ItemTemplateAll.ini`) et des compétences (`texture\skill`), modèles
+RenderWare du paquet `character` (corps, armure par défaut, visage et coiffure des personnages jouables ;
+modèle d'objet `BASE_DFF`) avec leurs textures. La visionneuse tourne à la souris (glisser), zoome à la molette
+et revient à la vue de départ par un double-clic. Ces fichiers restent dans le client : ArchForge n'en contient
+ni n'en distribue aucun. Le décodage des paquets (index AES-GCM, tables et textures RC4, RenderWare) vient
+d'[ArchRust](https://github.com/BlaMacfly/ArchRust), repris dans `crates/`.
+
 ## 6. Sécurité
 
 La couche de contenu refuse `CREATE`, `ALTER`, `DROP`, `TRUNCATE`… (le schéma passe par `sql/migrations/`
@@ -134,7 +162,10 @@ src/
   content.rs       couche de contenu : noms, instructions refusées, ajout aux fichiers
   archcore.rs      lecture de config/world.conf
   task.rs          requêtes sur un fil à part (l'interface ne gèle jamais)
-  ui/              interface egui : application, recherche, éditeur, champs, pages, fenêtres
+  codex.rs         répertoire du jeu : recherche sur toutes les sortes, fiches croisées, régions par la carte
+  assets.rs        client ArchLord : paquets, icônes, modèles 3D (RenderWare) et leurs textures
+  ui/              interface egui : application, recherche, éditeur, champs, pages, répertoire, visionneuse 3D
+crates/            archrust-crypto et archrust-data, repris d'ArchRust (formats du client)
 assets/            logo, emblème, fond de l'écran de connexion, icône Windows (build.rs)
 ```
 
@@ -152,7 +183,13 @@ onglet `list` donne une requête en lecture seule. Un champ : `f("colonne", "Lib
 cargo test   # SQL, moteur, définitions, et interface sans fenêtre (egui_kittest)
 ARCHFORGE_TEST_DB=root:motdepasse@127.0.0.1:3306/archcore_world cargo test tous_les -- --ignored
 ARCHFORGE_TEST_DB=root:motdepasse@127.0.0.1:3306/archforge_dev_world cargo test ecriture -- --ignored
+ARCHFORGE_TEST_DB=root:motdepasse@127.0.0.1:3306/archcore_world cargo test repertoire -- --ignored
+ARCHFORGE_TEST_GAME="…/client/ArchLord/Game" cargo test assets -- --ignored
 ```
+
+Les deux derniers vérifient le répertoire sur une vraie base (chaque sorte, fiches, région d'un PNJ) et les
+assets sur un vrai client (icônes d'objets et de compétence, modèles d'un PNJ, d'un personnage jouable et
+d'un objet).
 
 Le premier test « ignoré » parcourt les 30 éditeurs sur une vraie base, en lecture seule : recherche et
 chaque filtre, chargement d'une entrée, listes, noms des références, création par copie, et aucun faux

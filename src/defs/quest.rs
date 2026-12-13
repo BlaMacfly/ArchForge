@@ -134,6 +134,7 @@ fn quest() -> Entity {
                 "Groupes",
                 "Groupes (questgroup.ini) dont les PNJ ou objets du monde proposent ou terminent la quête.",
                 ListTab {
+                    compute: None,
                     query: |id| {
                         let v = Value::String(crate::editor::display(id));
                         (
@@ -205,6 +206,7 @@ fn quest_group() -> Entity {
                 "PNJ",
                 "",
                 ListTab {
+                    compute: None,
                     query: |id| {
                         (
                             r#"SELECT id, name, tid FROM npc_spawn WHERE raw REGEXP CONCAT('"QuestGroupID", ?"', ?, '"[]]') ORDER BY id"#.into(),
@@ -220,6 +222,7 @@ fn quest_group() -> Entity {
                 "Objets du monde",
                 "Objets des obj*.ini qui portent l'événement de quête (fonction 27) de ce groupe ; portée 1600. Ils viennent des fichiers du client.",
                 ListTab {
+                    compute: None,
                     query: |id| ("SELECT object_id, pos_x, pos_y, pos_z FROM quest_object WHERE quest_group = ? ORDER BY object_id".into(), vec![id.clone()]),
                     columns: vec![("object_id", "Objet", None), ("pos_x", "X", None), ("pos_y", "Y", None), ("pos_z", "Z", None)],
                     empty: "Aucun objet du monde ne porte ce groupe.",

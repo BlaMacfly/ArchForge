@@ -27,6 +27,16 @@ pub fn by_route(route: &str) -> Option<usize> {
     ENTITIES.iter().position(|e| e.route == route)
 }
 
+/// Types d'objets (item_data.item_type).
+pub fn item_type() -> &'static [(i64, &'static str)] {
+    item::ITEM_TYPE
+}
+
+/// Emplacements d'objets (item_data.part).
+pub fn item_part() -> &'static [(i64, &'static str)] {
+    item::ITEM_PART
+}
+
 /// Nom d'une fonction de PNJ (npc.ini).
 pub fn npc_function(n: i64) -> Option<&'static str> {
     creature::NPC_FUNCTIONS.iter().find(|(k, _)| *k == n).map(|(_, l)| *l)

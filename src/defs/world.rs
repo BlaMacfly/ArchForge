@@ -111,6 +111,7 @@ fn teleport() -> Entity {
                 "Portails",
                 "Objets du monde (obj*.ini, événement 8) qui portent ce point. Ils viennent des fichiers du client.",
                 ListTab {
+                    compute: None,
                     query: |id| ("SELECT object_id, pos_x, pos_y, pos_z FROM teleport_object WHERE point = ? ORDER BY object_id".into(), vec![id.clone()]),
                     columns: vec![("object_id", "Objet", None), ("pos_x", "X", None), ("pos_y", "Y", None), ("pos_z", "Z", None)],
                     empty: "Aucun portail ne porte ce point.",
@@ -208,6 +209,7 @@ fn region() -> Entity {
                 "Glossaire",
                 "RegionGlossary.txt : nom de la région dans chaque langue du client ; le serveur l'envoie pour le taux de taxe. Rempli par l'import.",
                 ListTab {
+                    compute: None,
                     query: |id| ("SELECT g.lang, g.name FROM region_glossary g JOIN region_template r ON r.name = g.korean_name WHERE r.id = ? ORDER BY g.lang".into(), vec![id.clone()]),
                     columns: vec![("lang", "Langue", Some(RefKind::Language)), ("name", "Nom", None)],
                     empty: "Aucune entrée de glossaire pour cette région.",
@@ -390,6 +392,7 @@ fn castle() -> Entity {
                 "Résurrection",
                 "Points de résurrection des sièges (obj*.ini du client) dans les régions du château et de ses abords.",
                 ListTab {
+                    compute: None,
                     query: |id| {
                         (
                             "SELECT b.region_id, b.binding_type, b.name, b.pos_x, b.pos_y, b.pos_z FROM siege_binding b JOIN siege_war w \

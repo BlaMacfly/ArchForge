@@ -1,0 +1,13 @@
+[package]
+name = "archrust-data"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Formats de données du client ArchLord : tables ini chiffrées, packs Data.Dat/Reference.Dat, flux RenderWare (DFF/TXD), textures tx1 (repris d'ArchRust)"
+
+[dependencies]
+archrust-crypto = { path = "../archrust-crypto" }
+encoding_rs = "0.8"
+thiserror = "2"
+glam = "0.30"
+log = "0.4"

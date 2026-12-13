@@ -306,6 +306,7 @@ fn item() -> Entity {
                 "Vendu dans",
                 "",
                 ListTab {
+                    compute: None,
                     query: |id| ("SELECT template_id, idx, count FROM npc_trade_list WHERE tid = ? ORDER BY template_id".into(), vec![id.clone()]),
                     columns: vec![("template_id", "Boutique", Some(RefKind::Shop)), ("idx", "Ordre", None), ("count", "Quantité", None)],
                     empty: "Aucune boutique ne vend cet objet.",
@@ -316,6 +317,7 @@ fn item() -> Entity {
                 "Lâché par",
                 "Butin propre aux monstres (monster_drop). Le butin des groupes passe par la clé GroupID.",
                 ListTab {
+                    compute: None,
                     query: |id| ("SELECT monster_tid, min_count, max_count, rate FROM monster_drop WHERE item_tid = ? ORDER BY rate DESC".into(), vec![id.clone()]),
                     columns: vec![("monster_tid", "Monstre", Some(RefKind::Creature)), ("min_count", "Min.", None), ("max_count", "Max.", None), ("rate", "Taux / 100 000", None)],
                     empty: "Aucun monstre ne lâche cet objet en propre.",
@@ -526,6 +528,7 @@ fn gather_set() -> Entity {
                 "Monstres",
                 "Monstres dont la récolte utilise cet ensemble.",
                 ListTab {
+                    compute: None,
                     query: |id| ("SELECT monster_tid, skill_tid, rate FROM product_gather WHERE item_set = ? ORDER BY monster_tid".into(), vec![id.clone()]),
                     columns: vec![("monster_tid", "Monstre", Some(RefKind::Creature)), ("skill_tid", "Compétence", Some(RefKind::Skill)), ("rate", "Chance", None)],
                     empty: "Aucun monstre n'utilise cet ensemble.",
@@ -584,15 +587,12 @@ fn shop() -> Entity {
             list(
                 "sellers",
                 "Vendeurs",
-                "PNJ dont une fonction 9 désigne cette boutique.",
+                "PNJ dont une fonction 9 désigne cette boutique, y compris parmi plusieurs listes enchaînées.",
                 ListTab {
-                    // Espaces facultatifs : MariaDB en ajoute quand il réécrit le JSON (JSON_SET).
-                    query: |id| {
-                        (
-                            r#"SELECT id, name, tid FROM npc_spawn WHERE raw REGEXP CONCAT('"NPCTradeStart", ?"0"[]], ?[[]"Template", ?"', ?, '"[]]') ORDER BY id"#.into(),
-                            vec![Value::String(crate::editor::display(id))],
-                        )
-                    },
+                    // Les fonctions de npc.ini se lisent en Rust (même calcul que le répertoire) : un PNJ peut
+                    // enchaîner plusieurs « Template », et le « Template » d'un dialogue n'est pas une boutique.
+                    compute: Some(|db, id| crate::codex::npcs_selling(db, id.as_i64().unwrap_or(-1))),
+                    query: |_| (String::new(), Vec::new()),
                     columns: vec![("id", "PNJ", Some(RefKind::Npc)), ("name", "Nom", None), ("tid", "Modèle", Some(RefKind::Creature))],
                     empty: "Aucun PNJ ne vend cette liste.",
                 },
@@ -647,6 +647,7 @@ fn drop_group() -> Entity {
                 "Objets du groupe",
                 "Objets dont la clé GroupID désigne ce groupe (200 premiers). Pour en ajouter ou en retirer, modifier la clé GroupID de l'objet.",
                 ListTab {
+                    compute: None,
                     query: |id| {
                         (
                             "SELECT tid, name, level, JSON_VALUE(raw, '$.DropRank') AS `rank`, JSON_VALUE(raw, '$.DropRate') AS weight FROM item_data WHERE JSON_VALUE(raw, '$.GroupID') = ? ORDER BY level, tid LIMIT 200".into(),

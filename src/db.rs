@@ -191,6 +191,23 @@ impl Db {
         Ok(self.select(alias, sql, params)?.maps())
     }
 
+    /// Secteurs de la carte serveur (`map_segment.segments`, octets bruts), par (secteur X, secteur Z).
+    pub fn map_segments(&self, sectors: &[(i64, i64)]) -> Result<HashMap<(i64, i64), Vec<u8>>> {
+        let mut out = HashMap::new();
+        if sectors.is_empty() || !self.schema.has_table("world", "map_segment") {
+            return Ok(out);
+        }
+        let mut conn = self.conn("world")?;
+        for chunk in sectors.chunks(200) {
+            let marks = vec!["(?, ?)"; chunk.len()].join(", ");
+            let params: Vec<Value> = chunk.iter().flat_map(|(x, z)| [Value::Int(*x), Value::Int(*z)]).collect();
+            let rows: Vec<(i64, i64, Vec<u8>)> =
+                conn.exec(format!("SELECT sector_x, sector_z, segments FROM map_segment WHERE (sector_x, sector_z) IN ({marks})"), params)?;
+            out.extend(rows.into_iter().map(|(x, z, b)| ((x, z), b)));
+        }
+        Ok(out)
+    }
+
     /// Script (plusieurs instructions possibles). En écriture, il passe dans une transaction : tout ou rien,
     /// comme `archcore content` pour la couche de contenu.
     pub fn script(&self, alias: &str, sql: &str, transaction: bool) -> Result<Vec<ResultSet>> {

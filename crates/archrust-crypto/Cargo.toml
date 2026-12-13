@@ -1,0 +1,13 @@
+[package]
+name = "archrust-crypto"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Primitives cryptographiques du client ArchLord : RC4 CryptoAPI (MD5), Blowfish petit-boutiste, AES-128-GCM des index de packs (repris d'ArchRust)"
+
+[dependencies]
+md-5 = "0.10"
+blowfish = "0.9"
+cipher = "0.4"
+aes-gcm = "0.10"
+thiserror = "2"

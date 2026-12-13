@@ -267,6 +267,8 @@ pub struct MultiTab {
 
 pub struct ListTab {
     pub query: fn(&Id) -> (String, Vec<Value>),
+    /// Calcul en Rust, à la place de la requête, quand le SQL ne suffit pas (fonctions de npc.ini).
+    pub compute: Option<fn(&crate::db::Db, &Id) -> anyhow::Result<Vec<crate::sql::Row>>>,
     pub columns: Vec<(&'static str, &'static str, Option<RefKind>)>,
     pub empty: &'static str,
 }

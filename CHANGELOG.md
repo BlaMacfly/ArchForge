@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.4.0 — 2026-12-13
+
+- **Répertoire du jeu**, à la manière de Wowhead mais intégré : une recherche sur tout le jeu (objets, créatures,
+  PNJ, quêtes, compétences, titres, régions, téléportation, objets du monde) et une fiche croisée par entrée, en
+  lecture seule — qui vend un objet et où, qui le lâche, quelles quêtes le donnent ou le demandent, recettes,
+  récolte, apparitions avec leur région, portails, niveaux d'une compétence… Liens d'une fiche à l'autre,
+  historique, « Modifier dans l'éditeur », bouton « Fiche » dans l'éditeur.
+- **Assets du client** : vraies icônes des objets et des compétences, **modèles 3D** des créatures, PNJ,
+  personnages jouables (corps, armure, visage, coiffure) et objets, avec leurs textures ; visionneuse qui tourne
+  à la souris. Lus à la demande dans le client ArchLord de l'utilisateur (rien n'est distribué), avec les
+  formats d'[ArchRust](https://github.com/BlaMacfly/ArchRust) (`crates/archrust-crypto`, `crates/archrust-data`).
+- Boutiques : la liste « Vendeurs » voit aussi les boutiques enchaînées dans une même fonction de PNJ
+  (plusieurs « Template »), comme les PNJ des Shrines.
+- `--open codex` et `--open fiche/<sorte>/<id>`.
+
 ## 0.3.0 — 2026-11-23
 
 Réécriture complète en Rust, alignée sur le schéma actuel d'ArchCore.
