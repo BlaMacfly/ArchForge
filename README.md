@@ -16,6 +16,10 @@ expliqué, des sélecteurs aident à choisir les valeurs et les bits, et la requ
 les seuls changements, ou l'entrée complète pour une sauvegarde — à copier, à exécuter sur la base ou à
 **ajouter à la couche de contenu** d'ArchCore.
 
+Il contient aussi un **[répertoire du jeu](#répertoire-du-jeu)** à la manière de Wowhead : une recherche par nom
+ou par identifiant sur tout le jeu et une fiche par entrée (qui vend un objet, qui le lâche, quelles quêtes le
+donnent…), avec les **icônes et les modèles 3D** lus dans ton client ArchLord.
+
 C'est l'« Éditeur de la base de données » de la [feuille de route d'ArchCore](https://github.com/BlaMacfly/ArchCore/wiki/FR-Feuille-de-route),
 sur le modèle de [Keira3](https://github.com/azerothcore/Keira3) (AzerothCore).
 
@@ -187,23 +191,25 @@ ARCHFORGE_TEST_DB=root:motdepasse@127.0.0.1:3306/archcore_world cargo test reper
 ARCHFORGE_TEST_GAME="…/client/ArchLord/Game" cargo test assets -- --ignored
 ```
 
-Les deux derniers vérifient le répertoire sur une vraie base (chaque sorte, fiches, région d'un PNJ) et les
-assets sur un vrai client (icônes d'objets et de compétence, modèles d'un PNJ, d'un personnage jouable et
-d'un objet).
+Les quatre dernières commandes lancent des tests « ignorés » par défaut, qui demandent une base ou un client :
 
-Le premier test « ignoré » parcourt les 30 éditeurs sur une vraie base, en lecture seule : recherche et
-chaque filtre, chargement d'une entrée, listes, noms des références, création par copie, et aucun faux
-changement. Le second écrit pour de bon et ne tourne que sur une base `archforge_dev_*` : modification d'une
-clé JSON et ajout d'une ligne de butin en une transaction, relecture, remise en état, transaction annulée sur
-erreur.
+- `tous_les` parcourt les 30 éditeurs sur une vraie base, en lecture seule : recherche et chaque filtre,
+  chargement d'une entrée, listes, noms des références, création par copie, et aucun faux changement.
+- `ecriture` écrit pour de bon et ne tourne que sur une base `archforge_dev_*` : modification d'une clé JSON et
+  ajout d'une ligne de butin en une transaction, relecture, remise en état, transaction annulée sur erreur.
+- `repertoire` vérifie le répertoire sur une vraie base, en lecture seule : recherche et fiches de chaque sorte,
+  région d'un PNJ.
+- `assets` vérifie la lecture d'un vrai client : icônes d'objets et de compétence, modèles d'un PNJ, d'un
+  personnage jouable et d'un objet.
 
-**Essai (2026-11-23)**, Windows 11, MariaDB 13.0, base d'ArchCore à jour (migration du 10 novembre) : les
-deux tests ci-dessus passent ; les tests d'interface saisissent une clé JSON dans le vrai champ et cliquent
-« Ajouter une ligne », puis vérifient le SQL produit. Écrans vérifiés à l'œil (captures dans
-[`docs/captures/`](docs/captures/)) : connexion avec fond, tableau de bord, recherche, créature (modèle,
-caractéristiques serveur, apparitions), PNJ et ses fonctions, objet, quête, niveaux de compétence, IA, région,
-titre. Non essayés : la fenêtre sous Linux et macOS (seule leur compilation est vérifiée par la CI), et la
-relecture des modifications par un serveur ArchCore redémarré.
+**Essai de la 0.4.0 (2026-12-13)**, Windows 11, MariaDB 13.0, base d'ArchCore à jour (migration du
+10 novembre) : `cargo test`, `tous_les`, `repertoire` et `assets` passent ; `ecriture` a été passé sur la 0.3.0
+(2026-11-23). Les tests d'interface saisissent une clé JSON dans le vrai champ, cliquent « Ajouter une ligne » et
+vérifient le SQL produit, et font tourner un modèle dans la visionneuse. Écrans vérifiés à l'œil : fiches d'un
+objet, de deux créatures (un modèle de PNJ, un personnage jouable) et d'une compétence, avec icônes et modèles ; pour la 0.3.0 (captures
+dans [`docs/captures/`](docs/captures/)), connexion, tableau de bord, recherche et principaux éditeurs. Non
+essayés : la fenêtre sous Linux et macOS (seule leur compilation est vérifiée), et la relecture des modifications
+par un serveur ArchCore redémarré.
 
 ## Publier une version
 
